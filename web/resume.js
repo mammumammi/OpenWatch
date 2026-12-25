@@ -28,6 +28,11 @@ async function readDocx(bytes) {
   });
   if (!archive[path]) throw new Error("Invalid document");
   const xml = new DOMParser().parseFromString(strFromU8(archive[path]), "application/xml");
+  for (const tag of ["tab", "br", "cr"]) {
+    for (const separator of Array.from(xml.getElementsByTagNameNS("*", tag))) {
+      separator.replaceWith(xml.createTextNode(" "));
+    }
+  }
   return Array.from(xml.getElementsByTagNameNS("*", "p"), node => node.textContent).join(" ");
 }
 
