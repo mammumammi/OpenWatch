@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 <script src="/resume.js" type="module"></script>
+<script src="/orbit.js" type="module"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -32,7 +33,8 @@
       </div>
       <small id="scan" role="status">PDF, DOCX or TXT · Scanned in your browser</small>
     </div>
-    <img src="/orbit.webp" alt="" class="orbit">
+    <div class="orbit" aria-hidden="true"><img src="/orbit.webp" alt=""><canvas hidden></canvas></div>
+    <button id="motion" aria-label="Pause animation" title="Pause animation" hidden></button>
   </section>
   <section id="overview">
     <div class="feedTabs">

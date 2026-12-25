@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_data(200, guide(params.get("repo", "")))
             elif request.path == "/api/options":
                 self.send_data(200, dict(languages=LANGUAGES, goals=list(GOALS)))
-            elif request.path in ("/", "/app.js", "/style.css", "/orbit.webp", "/snapshot.json", "/resume.js", "/vendor/pdf.min.mjs",
+            elif request.path in ("/", "/app.js", "/style.css", "/orbit.webp", "/snapshot.json", "/resume.js", "/orbit.js", "/vendor/pdf.min.mjs",
                                   "/vendor/pdf.worker.min.mjs", "/vendor/browser.js"):
                 filename = request.path[1:] or "index.html"
                 mime = {"mjs": "text/javascript", "webp": "image/webp", "json": "application/json", "html": "text/html", "js": "text/javascript", "css": "text/css"}

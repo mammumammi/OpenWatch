@@ -39,8 +39,7 @@ nav .active:before,.eyebrow:before,.language:before { content:''; display:inline
 h1 { font-size:clamp(72px,7.65vw,111px); line-height:.92; letter-spacing:-.078em; font-weight:600; margin:24px 0 22px }
 em { font:italic 1.13em/.87 'Instrument Serif','Times New Roman',serif; letter-spacing:-.045em }
 .hero p { font-size:17px; letter-spacing:-.3px; max-width:540px }
-.orbit { position:absolute; right:3%; width:40%; height:86%; object-fit:contain; mix-blend-mode:screen; z-index:-1; animation:float 10s ease-in-out infinite alternate }
-@keyframes float { to { transform:translateY(-6px) rotate(-4deg) } }
+.orbit { position:absolute; right:3%; width:40%; height:86%; z-index:-1 }
 .resume { margin-top:26px; gap:15px; max-width:545px }
 #upload,.primary { display:flex; align-items:center; justify-content:space-between; gap:22px; background:var(--ink); color:var(--paper); border-radius:40px; padding:13px 21px; white-space:nowrap }
 #upload span,.primary span { font-size:19px }
@@ -137,11 +136,10 @@ h3 { font-size:22px; letter-spacing:-.7px; margin:12px 0 }
   details { grid-column:1/-1; padding:0 }
 }
 @media(prefers-reduced-motion:reduce) {
-  .orbit { animation:none }
   * { transition:none !important }
 }
 
-.hero > div { width:56% }
+.hero > div:first-child { width:56% }
 h1 { font-size:clamp(64px,6vw,91px); line-height:1.03; letter-spacing:-.074em; margin:19px 0 15px; overflow-wrap:anywhere }
 .hero p a { font-weight:700; color:var(--ink) }
 #commitStats { max-width:455px; margin-top:26px }
@@ -159,9 +157,9 @@ h1 { font-size:clamp(64px,6vw,91px); line-height:1.03; letter-spacing:-.074em; m
 #upload { background:transparent; color:var(--ink); border:1px solid #41434b; height:50px }
 #upload:hover { background:#282834 }
 .compact #commitStats,.compact #viewRepo { display:none }
-.compact .hero > div { width:100% }
+.compact .hero > div:first-child { width:100% }
 @media(max-width:760px) {
-  .hero > div { width:100% }
+  .hero > div:first-child { width:100% }
   h1 { font-size:clamp(40px,9vw,58px); max-width:61%; min-height:27vw; margin-bottom:10px }
   .compact h1 { max-width:100%; min-height:auto }
   .orbit { top:43px; width:37% }
@@ -181,3 +179,22 @@ select option { background:#16161a }
 #discovered { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)); gap:15px; margin-top:20px }
 #discovered article { display:flex; flex-direction:column; margin:0 }
 #discovered article > a { color:var(--accent); padding-top:18px; margin-top:auto }
+.orbit img,.orbit canvas { width:100%; height:100%; object-fit:contain }
+.orbit img { animation:drift 7s ease-in-out infinite alternate }
+@keyframes drift {
+  0% { transform:rotate(-6deg) scale(.94) }
+  50% { transform:translateY(-3%) rotate(3deg) scale(1.02,.96) }
+  100% { transform:rotate(9deg) scale(.98,1.03) }
+}
+.orbit.paused img { animation-play-state:paused }
+#motion { position:absolute; bottom:6%; right:1%; width:34px; height:34px; border:1px solid var(--line); border-radius:50%; color:var(--muted); background:var(--paper); display:grid; place-items:center }
+#motion:before { content:''; width:4px; height:10px; border-inline:2px solid currentColor }
+#motion.paused:before { width:0; height:0; border:6px solid transparent; border-left:9px solid currentColor; margin-left:8px }
+#motion:hover { color:var(--accent); border-color:currentColor }
+.compact #motion { display:none }
+@media(max-width:760px) {
+  #motion { bottom:auto; top:14px; right:0; width:28px; height:28px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .orbit img { animation:none }
+}
