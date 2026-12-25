@@ -239,7 +239,7 @@ function repositoryRow(project, index, highest) {
   text.append(name, owner, element("p", project.description));
   identity.append(logo, text);
   const language = element("span", project.language, "language " + project.language);
-  const volume = link(String(project.merges), "https://github.com/pulls?q=" + encodeURIComponent(project.query));
+  const volume = link(String(project.merges), base + "/pulls?q=" + encodeURIComponent(project.query));
   volume.className = "volume";
   volume.title = "View merged pull requests on GitHub";
   volume.style.setProperty("--share", (100 * project.merges / Math.max(1, highest)) + "%");
