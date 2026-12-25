@@ -3,30 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenWatch · Discover issues</title>
+<title>OpenWatch · Find open source projects to contribute to</title>
+<meta name="description" content="Track active open source projects, explore past GSoC organizations and find issues that fit your skills, experience and available time.">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<script src="/resume.js" type="module"></script>
+<script src="/orbit.js" type="module"></script>
 </head>
 <body>
+<dialog id="welcome" aria-labelledby="pitch" aria-describedby="benefit">
+  <div class="welcome-copy">
+    <a href="/" class="brand" aria-label="OpenWatch home"><span class="logo"></span>OpenWatch</a>
+    <h2 id="pitch">Less searching.<br><em>More contributing.</em></h2>
+    <p id="benefit">Find open source projects asking for help.<br>Get issues that fit your skills and time.</p>
+    <button type="button" autofocus>Skip intro →</button>
+  </div>
+</dialog>
+<script>
+  (() => {
+    const welcome = document.getElementById("welcome");
+    try {
+      if (localStorage.getItem("openwatch:welcomed")) return;
+      localStorage.setItem("openwatch:welcomed", "1");
+    } catch {
+      // Keep the page usable when the browser blocks storage.
+      return;
+    }
+    welcome.showModal();
+    welcome.querySelector("button").onclick = () => welcome.close();
+    requestAnimationFrame(() => {
+      const timer = setTimeout(() => welcome.close(), 3000);
+      welcome.onclose = () => clearTimeout(timer);
+    });
+  })();
+</script>
 <header><div class="wrap bar">
-  <strong class="brand"><span class="logo">◉</span>OpenWatch</strong>
-  <nav><button id="discover" class="active">Discover</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
-  <span class="source">GitHub / Public issues</span>
+  <a class="brand" href="/" aria-label="OpenWatch home"><span class="logo"></span>OpenWatch</a>
+  <nav><button id="activity" class="active">Overview</button><button id="discover">Find issues</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
+  <a class="source" href="https://github.com/mammumammi/OpenWatch" target="_blank" rel="noopener">GitHub ↗</a>
 </div></header>
 <main class="wrap">
-  <section class="hero">
-    <div class="eyebrow">CONTRIBUTION RADAR</div>
-    <h1 id="heading">Find your next issue</h1>
-    <p id="summary">Fresh, unassigned GitHub issues matched to your skills and goals.</p>
-    <div class="radar" aria-hidden="true"><i></i><i></i><i></i></div>
+  <section class="intro">
+    <h2>Find your place in <em>open source.</em></h2>
+    <p>Spend less time searching GitHub and more time contributing. OpenWatch tracks active projects, matches issues to your skills and available time, and shows you how to submit your first pull request or tackle an advanced issue.</p>
+    <a href="#catalog" id="explore">Explore domains ↓</a>
   </section>
-  <div class="layout">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Featured repository</div>
+      <h1 id="heading">Loading…</h1>
+      <p id="summary"></p>
+      <div id="commitStats">
+        <div class="metric"><strong id="commits"></strong><span id="previous"></span></div>
+        <div class="track" id="bars" role="img"></div>
+        <small id="period"></small>
+      </div>
+      <div class="resume">
+        <a id="viewRepo" target="_blank" rel="noopener">View repository ↗</a>
+        <input type="file" id="resume" accept=".pdf,.docx,.txt" hidden>
+        <button id="upload">Upload résumé <span>↗</span></button>
+      </div>
+      <small id="scan" role="status">PDF, DOCX or TXT · Scanned in your browser</small>
+    </div>
+    <div class="orbit" aria-hidden="true"><img src="/orbit.webp" alt=""><canvas hidden></canvas></div>
+    <button id="motion" aria-label="Pause animation" title="Pause animation" hidden></button>
+  </section>
+  <section id="overview">
+    <div class="feedTabs">
+      <button id="weekly" aria-pressed="true">Most active</button>
+      <button id="recent" aria-pressed="false">Seeking contributors</button>
+      <button id="directory" aria-pressed="false">Domains &amp; programs</button>
+    </div>
+    <div id="catalog" hidden>
+      <div class="toolbar">
+        <div><h2>Explore by domain</h2><p>Curated repositories. Program links show past participation by the project or its organization.</p></div>
+        <select id="program" aria-label="Filter by past program">
+          <option value="">All programs &amp; projects</option>
+          <option value="gsoc">Google Summer of Code (GSoC)</option>
+          <option value="gci">Google Code-in</option>
+          <option value="lfx">LFX Mentorship</option>
+        </select>
+      </div>
+      <div id="domains" role="group" aria-label="Tech domain"></div>
+      <small id="results" role="status"></small>
+      <div id="collection"></div>
+    </div>
+    <div id="newFeed" hidden>
+      <div class="toolbar">
+        <div><h2>Projects seeking contributors</h2><p id="lastRun" role="status">Checking GitHub…</p></div>
+        <select id="topic" aria-label="Filter scan by AI topic"><option>All topics</option></select>
+      </div>
+      <p>OpenWatch checks for help wanted and good first issue labels across GitHub. Search beyond the scan to include projects without those labels.</p>
+      <form id="repoSearch">
+        <input type="search" id="repoTerm" aria-label="Repository name or keywords" maxlength="100" placeholder="Search GitHub, e.g. Gnosis VPN">
+        <select id="signal" aria-label="Contribution signal">
+          <option value="all">All public projects</option>
+          <option value="help">Help wanted</option>
+          <option value="first">Good first issue</option>
+          <option value="new">New beginner projects · 90 days</option>
+        </select>
+        <button class="primary">Search GitHub</button>
+        <button id="resetFeed" type="button">Show latest scan</button>
+      </form>
+      <p id="searchStatus" role="status"></p>
+      <div id="discovered"></div>
+      <button id="more" hidden>Show more</button>
+    </div>
+    <div id="ranking">
+    <div class="toolbar">
+      <div><h2>Most active repositories</h2><p id="window" role="status">Checking merged pull requests…</p></div>
+      <label class="search"><span>Search repositories</span><input id="search" type="search" placeholder="Search repositories…"></label>
+    </div>
+    <div class="columns"><span>Rank</span><span>Repository</span><span>Language</span><span>Merged PRs ↓</span><span></span></div>
+    <div id="repos"></div>
+    </div>
+  </section>
+  <div class="layout" id="issues" hidden>
     <form id="filters">
       <h2>Your preferences</h2>
       <label for="user">GitHub profile</label>
       <div class="row"><input id="user" placeholder="Username" maxlength="39"><button type="button" id="import">Import</button></div>
       <small id="feedback" role="status">Suggest a language from public repos.</small>
       <label for="language">Language</label><select id="language" name="language"></select>
+      <label for="level">Contribution level</label>
+      <select name="level" id="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+      <small>Based on issue labels assigned by the project.</small>
       <label for="goal">Learning goal</label><select id="goal" name="goal"></select>
       <label for="skills">Skills and interests</label><input id="skills" name="skills" placeholder="React, APIs, charts…" maxlength="500">
       <label for="minutes">Time available</label>

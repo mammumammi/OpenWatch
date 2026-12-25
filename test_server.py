@@ -28,5 +28,24 @@ class DiscoveryTests(unittest.TestCase):
             (dict(state="open", assignees=["dev"]), "Assigned"),
             (dict(state="closed"), "Closed"),
         ]:
-            github.return_value = data
+            github.side_effect = [data, []]
             self.assertTrue(check_issue("a/app", "1")["state"].startswith(expected))
+
+    @patch("server.github")
+    def test_open_pull_request_with_closing_reference(self, github):
+        watched = dict(state="open", comments=0, assignees=[])
+        pr = dict(state="open", pull_request={}, body="See #1",
+                  repository_url="https://api.github.com/repos/a/app",
+                  html_url="https://github.com/a/app/pull/2")
+        pr["pull_request"] = {"url": "https://api.github.com/repos/a/app/pulls/2"}
+        timeline = [{"event": "cross-referenced", "source": {"issue": pr}}]
+        github.side_effect = [watched, timeline]
+        self.assertEqual(check_issue("a/app", "1")["availability"], "open")
+        pr["body"] = "Fixes #1"
+        github.side_effect = [watched, timeline]
+        result = check_issue("a/app", "1")
+        self.assertEqual(result["availability"], "unavailable")
+        self.assertEqual(result["evidence"], pr["html_url"])
+        pr["state"] = "closed"
+        github.side_effect = [watched, timeline]
+        self.assertEqual(check_issue("a/app", "1")["availability"], "open")
