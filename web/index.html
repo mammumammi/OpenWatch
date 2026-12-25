@@ -11,8 +11,34 @@
 <script src="/orbit.js" type="module"></script>
 </head>
 <body>
+<dialog id="welcome" aria-labelledby="pitch" aria-describedby="benefit">
+  <div class="welcome-copy">
+    <a href="/" class="brand" aria-label="OpenWatch home"><span class="logo"></span>OpenWatch</a>
+    <h2 id="pitch">Less searching.<br><em>More contributing.</em></h2>
+    <p id="benefit">Find open source projects asking for help.<br>Get issues that fit your skills and time.</p>
+    <button type="button" autofocus>Skip intro →</button>
+  </div>
+</dialog>
+<script>
+  (() => {
+    const welcome = document.getElementById("welcome");
+    try {
+      if (localStorage.getItem("openwatch:welcomed")) return;
+      localStorage.setItem("openwatch:welcomed", "1");
+    } catch {
+      // Keep the page usable when the browser blocks storage.
+      return;
+    }
+    welcome.showModal();
+    welcome.querySelector("button").onclick = () => welcome.close();
+    requestAnimationFrame(() => {
+      const timer = setTimeout(() => welcome.close(), 3000);
+      welcome.onclose = () => clearTimeout(timer);
+    });
+  })();
+</script>
 <header><div class="wrap bar">
-  <strong class="brand"><span class="logo"></span>OpenWatch</strong>
+  <a class="brand" href="/" aria-label="OpenWatch home"><span class="logo"></span>OpenWatch</a>
   <nav><button id="activity" class="active">Overview</button><button id="discover">Find issues</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
   <a class="source" href="https://github.com/mammumammi/OpenWatch" target="_blank" rel="noopener">GitHub ↗</a>
 </div></header>
