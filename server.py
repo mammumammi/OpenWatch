@@ -121,16 +121,38 @@ def discover(params):
 
 
 def check_issue(repo, number):
-    if not re.fullmatch(REPO, repo) or not number.isdigit():
+    if not re.fullmatch(REPO, repo) or repo.split("/")[1] in (".", "..") or not re.fullmatch(r"[0-9]{1,10}", number):
         raise ValueError
-    issue = github(f"repos/{repo}/issues/{int(number)}")
+    number = int(number)
+    path = f"repos/{repo}/issues/{number}"
+    issue = github(path)
+    if issue.get("pull_request"):
+        raise ValueError
     if issue["state"] == "closed":
-        return {"state": "Closed"}
+        return {"state": "Closed on GitHub", "availability": "unavailable"}
     if issue["assignees"]:
-        return {"state": "Assigned"}
+        return {"state": "Assigned on GitHub", "availability": "unavailable"}
+    # A cross-reference alone may be a passing mention. Require an open PR
+    # with an explicit closing reference to this issue.
+    reference = re.compile(
+        rf"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+{re.escape(repo)}#{number}\b",
+        re.I,
+    )
+    local_reference = re.compile(rf"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#{number}\b", re.I)
+    for event in github(f"{path}/timeline", per_page=100):
+        if event["event"] != "cross-referenced":
+            continue
+        source = (event.get("source") or {}).get("issue") or {}
+        if source.get("state") != "open" or not source.get("pull_request"):
+            continue
+        body = source.get("body") or ""
+        same_repo = source.get("repository_url", "").lower() == f"https://api.github.com/repos/{repo}".lower()
+        if reference.search(body) or (same_repo and local_reference.search(body)):
+            return {"state": "An open PR says it closes this issue", "availability": "unavailable",
+                    "evidence": source.get("html_url")}
     if issue["comments"]:
-        return {"state": "Discussion started · check for claims"}
-    return {"state": "Open and unassigned · verify linked PRs"}
+        return {"state": "Discussion started · check for claims", "availability": "review"}
+    return {"state": "Open and unassigned · check GitHub before starting", "availability": "open"}
 
 
 def profile(user):

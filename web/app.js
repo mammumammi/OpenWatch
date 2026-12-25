@@ -61,13 +61,14 @@ async function guide(item, panel) {
   }
 }
 
-function card(item) {
+function card(item, suggestion = false) {
   const article = element("article", "");
   const meta = element("div", "", "meta");
   const index = watchlist.findIndex(saved => key(saved) === key(item));
-  const save = element("button", index < 0 ? "＋ Watch" : "✓ Watching", index < 0 ? "" : "watching");
+  const save = element("button", index < 0 ? (suggestion ? "＋ Watch replacement" : "＋ Watch") : "✓ Watching",
+    index < 0 ? "" : "watching");
   save.onclick = () => {
-    if (index < 0) watchlist.unshift({...item, state: "Matched in latest search"});
+    if (index < 0) watchlist.unshift({...item, state: "Saved · recheck availability"});
     else watchlist.splice(index, 1);
     localStorage.setItem("watchlist", JSON.stringify(watchlist));
     render();
@@ -93,9 +94,26 @@ function card(item) {
     toggle.textContent = panel.hidden ? "Contribution guide ↓" : "Close guide ↑";
     if (!panel.hidden && !panel.childNodes.length) guide(item, panel);
   };
-  actions.append(element("small", viewingSaved ? item.state : reasons.join(" · ")), toggle);
+  actions.append(element("small", viewingSaved && !suggestion ? item.state : reasons.join(" · ")), toggle);
+  if (viewingSaved && item.evidence) actions.append(link("View pull request ↗", item.evidence));
   article.append(actions, panel);
   return article;
+}
+
+function watchedItem(item) {
+  const group = element("div", "", "watched-item");
+  group.append(card(item));
+  if (item.availability !== "unavailable") return group;
+  if (!item.replacement) {
+    group.append(element("p", item.replacementStatus || "Recheck to look for a replacement.", "replacement-status"));
+    return group;
+  }
+  const label = element("h4", "Suggested replacement");
+  const context = element("p", "Open and unassigned at the last check. Matched to your saved preferences.");
+  const suggestion = element("section", "", "replacement");
+  suggestion.append(label, context, card(item.replacement, true));
+  group.append(suggestion);
+  return group;
 }
 
 function render() {
@@ -105,16 +123,70 @@ function render() {
   byId("saved").classList.toggle("active", viewingSaved);
   byId("heading").innerHTML = viewingSaved ? "Your <em>watchlist.</em>" : "Find your next <em>issue.</em>";
   byId("summary").textContent = viewingSaved
-    ? "Saved in this browser. Rechecks run every 15 minutes while this page is active."
+    ? "Recheck anytime or leave OpenWatch visible. When a saved issue becomes unavailable, we look for another match."
     : "Fresh, unassigned GitHub issues matched to your skills and goals.";
   byId("title").textContent = viewingSaved ? "Saved issues" : "Latest matches";
   const items = viewingSaved ? watchlist : matches;
   const list = byId("list");
-  list.replaceChildren(...items.map(card));
+  list.replaceChildren(...items.map(item => viewingSaved ? watchedItem(item) : card(item)));
   if (!items.length && !loading) {
     list.append(element("div", viewingSaved ? "Watch an issue from Discover to save it here."
       : "No matches to show. Try another language or recheck.", "empty"));
   }
+}
+
+async function findIssues(preferences) {
+  const data = await request("issues", preferences);
+  const params = new URLSearchParams(preferences);
+  return {
+    checked: data.checked,
+    items: data.items.map(item => ({
+      ...item, language: params.get("language"), level: params.get("level"), preferences
+    }))
+  };
+}
+
+async function check(item) {
+  return request("check", {repo: item.repo, number: item.number});
+}
+
+async function recheckWatchlist(searches) {
+  const saved = [...watchlist];
+  const excluded = new Set(saved.map(key));
+  for (const item of saved) {
+    delete item.replacement;
+    delete item.evidence;
+    try {
+      Object.assign(item, await check(item));
+    } catch {
+      item.availability = "unknown";
+      item.state = "Recheck unavailable · verify on GitHub";
+    }
+    if (item.availability !== "unavailable") continue;
+
+    // Older saved items retain their language and level. Use the current
+    // preferences for fields that the older watchlist did not store.
+    const preferences = new URLSearchParams(item.preferences || filters);
+    if (item.language) preferences.set("language", item.language);
+    if (item.level) preferences.set("level", item.level);
+    const query = preferences.toString();
+    item.preferences = query;
+    item.replacementStatus = "No verified replacement in the latest matches.";
+    try {
+      if (!searches.has(query)) searches.set(query, findIssues(query));
+      const {items} = await searches.get(query);
+      const candidates = items.filter(candidate => !excluded.has(key(candidate))).slice(0, 3);
+      for (const candidate of candidates) {
+        if ((await check(candidate)).availability !== "open") continue;
+        item.replacement = candidate;
+        excluded.add(key(candidate));
+        break;
+      }
+    } catch {
+      item.replacementStatus = "Could not verify a replacement. Recheck to retry.";
+    }
+  }
+  localStorage.setItem("watchlist", JSON.stringify(watchlist));
 }
 
 async function refresh() {
@@ -125,31 +197,20 @@ async function refresh() {
   byId("status").textContent = "Checking GitHub for open issues…";
   byId("notice").textContent = "";
   try {
-    const data = await request("issues", filters);
-    const previous = matches;
-    matches = data.items.map(item => ({...item, language: filters.get("language"), level: filters.get("level")}));
-    const current = new Set(matches.map(key));
-    const replaced = previous.filter(item => !current.has(key(item)));
-    await Promise.all(watchlist.map(async item => {
-      if (current.has(key(item))) {
-        item.state = "Matched in latest search";
-        return;
-      }
-      try {
-        const result = await request("check", {repo: item.repo, number: item.number});
-        item.state = result.state;
-      } catch {
-        item.state = "Recheck unavailable · verify on GitHub";
-      }
-    }));
-    localStorage.setItem("watchlist", JSON.stringify(watchlist));
-    byId("status").textContent = "Last scan " + new Date(data.checked).toLocaleTimeString() +
-      " · " + filters.get("language") + " · 15 min refresh";
-    if (replaced.length) byId("notice").textContent =
-      replaced.length + " previous matches dropped out of the latest shortlist. Saved issues stay on your watchlist.";
-  } catch (error) {
-    byId("status").textContent = matches.length ? "Showing previous results" : "Scan unavailable";
-    byId("notice").textContent = error.message;
+    const query = filters.toString();
+    const currentSearch = findIssues(query);
+    try {
+      const {items, checked} = await currentSearch;
+      matches = items;
+      byId("status").textContent = "Last scan " + new Date(checked).toLocaleTimeString() +
+        " · " + filters.get("language") + " · 15 min refresh";
+    } catch (error) {
+      byId("status").textContent = matches.length ? "Showing previous results" : "Scan unavailable";
+      byId("notice").textContent = error.message;
+    }
+    await recheckWatchlist(new Map([[query, currentSearch]]));
+    const unavailable = new Set(watchlist.filter(item => item.availability === "unavailable").map(key));
+    matches = matches.filter(item => !unavailable.has(key(item)));
   } finally {
     loading = false;
     byId("refresh").disabled = false;
@@ -194,6 +255,7 @@ for (const button of document.querySelectorAll("nav button")) {
 byId("refresh").onclick = refresh;
 form.onsubmit = event => {
   event.preventDefault();
+  if (loading) return;
   filters = new URLSearchParams(new FormData(form));
   localStorage.setItem("filters", filters.toString());
   switchTab("discover");
@@ -210,7 +272,9 @@ async function start() {
   }
   filters = new URLSearchParams(new FormData(form));
   await refresh();
-  setInterval(refresh, 900000);
+  setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 900000);
 }
 start().catch(error => { byId("notice").textContent = error.message; });
 

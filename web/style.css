@@ -87,6 +87,12 @@ form small { margin-top:5px }
 .layout .toolbar { margin:0 }
 #status,#notice { margin:6px 0 16px }
 #notice:not(:empty) { color:#ffaf8a }
+.watched-item { margin-bottom:20px }
+.watched-item > article { margin-bottom:0 }
+.replacement,.replacement-status { margin:12px 0 0 14px; padding-left:16px; border-left:2px solid var(--accent) }
+.replacement h4 { color:var(--accent); font-size:14px; margin:0 }
+.replacement p { margin:4px 0 10px; font-size:13px }
+.replacement article { margin:0 }
 article { margin-bottom:14px; overflow-wrap:anywhere }
 .meta,.actions,.row { gap:9px; font-size:14px }
 .meta,.actions { flex-wrap:wrap }
