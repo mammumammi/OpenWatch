@@ -513,7 +513,7 @@ function selectFeed(feed) {
 }
 for (const tab of Object.keys(feeds)) byId(tab).onclick = () => selectFeed(tab);
 byId("explore").onclick = () => selectFeed("directory");
-selectFeed(location.hash === "#catalog" ? "directory" : "recent");
+selectFeed(location.hash === "#catalog" ? "directory" : "weekly");
 setInterval(() => {
   if (!document.hidden && activeTab === "activity" && !search) loadDiscoveries();
 }, 900000);

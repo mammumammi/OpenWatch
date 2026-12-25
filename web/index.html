@@ -70,8 +70,8 @@
   </section>
   <section id="overview">
     <div class="feedTabs">
-      <button id="recent" aria-pressed="true">Seeking contributors</button>
-      <button id="weekly" aria-pressed="false">Most active</button>
+      <button id="weekly" aria-pressed="true">Most active</button>
+      <button id="recent" aria-pressed="false">Seeking contributors</button>
       <button id="directory" aria-pressed="false">Domains &amp; programs</button>
     </div>
     <div id="catalog" hidden>
@@ -88,7 +88,7 @@
       <small id="results" role="status"></small>
       <div id="collection"></div>
     </div>
-    <div id="newFeed">
+    <div id="newFeed" hidden>
       <div class="toolbar">
         <div><h2>Projects seeking contributors</h2><p id="lastRun" role="status">Checking GitHub…</p></div>
         <select id="topic" aria-label="Filter scan by AI topic"><option>All topics</option></select>
@@ -109,7 +109,7 @@
       <div id="discovered"></div>
       <button id="more" hidden>Show more</button>
     </div>
-    <div id="ranking" hidden>
+    <div id="ranking">
     <div class="toolbar">
       <div><h2>Most active repositories</h2><p id="window" role="status">Checking merged pull requests…</p></div>
       <label class="search"><span>Search repositories</span><input id="search" type="search" placeholder="Search repositories…"></label>
