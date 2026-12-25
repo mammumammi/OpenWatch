@@ -316,7 +316,7 @@ async function loadActivity() {
   if (data && data.projects.length) {
     if (snapshot && JSON.stringify(snapshot) === JSON.stringify(data)) {
       byId("window").textContent = byId("window").textContent.replace("Saved snapshot · ", "");
-    } else showProjects(data, false);
+    } else showProjects(data, Boolean(data.cached));
   }
   else if (!snapshot) byId("window").textContent = "Activity unavailable. Reload to retry.";
 }

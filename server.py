@@ -225,6 +225,10 @@ class PreviewHandler(Handler):
 
     def do_GET(self):
         request = urlsplit(self.path)
+        # Leave anonymous search quota for discovery, matching and manual searches.
+        if request.path == "/api/activity" and not os.getenv("GITHUB_TOKEN"):
+            snapshot = json.loads((WEB / "snapshot.json").read_text())
+            return self.send_data(200, {**snapshot, "cached": True})
         if request.path not in ("/api/scout", "/api/repositories"):
             return super().do_GET()
         params = {k: v[0] for k, v in parse_qs(request.query).items()}
