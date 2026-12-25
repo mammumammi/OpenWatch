@@ -217,3 +217,11 @@ select option { background:#16161a }
 @media(prefers-reduced-motion:reduce) {
   .orbit img { animation:none }
 }
+#repoSearch { display:flex; flex-wrap:wrap; gap:14px; padding:0; background:none; border:none; margin:22px 0; position:static }
+#repoTerm { flex:2 1 260px }
+#signal { flex:1 1 165px }
+#resetFeed,#more { color:var(--accent) }
+#more { margin:24px auto; display:block }
+#discovered .actions { margin-top:auto }
+#discovered p { margin-bottom:18px }
+#repoSearch .primary { margin:0; width:auto }

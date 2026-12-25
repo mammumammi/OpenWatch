@@ -324,35 +324,110 @@ async function loadActivity() {
 switchTab("activity");
 loadActivity();
 
+const topic = byId("topic");
+const feed = byId("discovered");
+const more = byId("more");
+const searchStatus = byId("searchStatus");
+let batch;
+let scanning = false;
+let search;
+let shown = 0;
+
+function opportunity(item) {
+  const article = element("article", "");
+  const title = element("h3", "");
+  const url = "https://github.com/" + item.repo;
+  title.append(link(item.repo + " ↗", url));
+  const license = item.license && item.license !== "NOASSERTION" ? item.license : "Check license";
+  const meta = [item.topic, item.language, item.stars + " stars", license].filter(Boolean);
+  const actions = element("div", "", "actions");
+  if (!item.signals.length) actions.append(link("Open issues ↗", url + "/issues"));
+  for (const signal of item.signals) {
+    const label = signal === "help" ? "help wanted" : "good first issue";
+    const query = 'is:open is:issue label:"' + label + '"';
+    actions.append(link(label + " ↗", url + "/issues?q=" + encodeURIComponent(query)));
+  }
+  article.append(element("small", meta.join(" · ")), title, element("p", item.description), actions);
+  return article;
+}
+
+function showScan(reset) {
+  if (search || !batch) return;
+  const items = batch.projects.filter(item => !topic.value || item.topic === topic.value);
+  shown = reset ? 24 : Math.min(items.length, shown + 24);
+  feed.replaceChildren(...items.slice(0, shown).map(opportunity));
+  more.hidden = shown >= items.length;
+  searchStatus.textContent = Math.min(shown, items.length) + " of " + items.length + " matching projects";
+}
+
 async function loadDiscoveries() {
+  if (scanning) return;
+  scanning = true;
   const result = await request("scout", {}).catch(() => null);
+  scanning = false;
   if (!result?.projects) {
-    byId("lastRun").textContent = "Daily scan unavailable. Select New discoveries to retry.";
+    byId("lastRun").textContent = "Scan unavailable. Select Seeking contributors to retry.";
     return;
   }
-  byId("lastRun").textContent = "Last scan · " + new Date(result.checked).toLocaleString();
-  const select = byId("topic");
+  const status = result.stale ? "Saved scan" : result.partial ? "Partial scan" : "Last scan";
+  byId("lastRun").textContent = status + " · " + new Date(result.checked).toLocaleString() +
+    " · " + result.projects.length + " repositories";
+  if (batch?.checked === result.checked) return;
+  batch = result;
+  const selected = topic.value;
   const topics = new Set(result.projects.map(item => item.topic));
-  select.replaceChildren(new Option("All topics", ""));
-  for (const topic of [...topics].sort()) select.add(new Option(topic, topic));
-  function renderFeed() {
-    const rows = [];
-    for (const item of result.projects) {
-      if (select.value && item.topic !== select.value) continue;
-      const article = element("article", "");
-      const title = element("h3", "");
-      const url = "https://github.com/" + item.repo;
-      title.append(link(item.repo + " ↗", url));
-      article.append(element("small", item.topic + " · " + item.stars + " stars · " + item.license),
-        title, element("p", item.description),
-        link("Beginner issues ↗", url + '/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22'));
-      rows.push(article);
-    }
-    byId("discovered").replaceChildren(...rows);
-  }
-  select.onchange = renderFeed;
-  renderFeed();
+  topic.replaceChildren(new Option("All topics", ""));
+  for (const name of [...topics].sort()) topic.add(new Option(name, name));
+  if (topics.has(selected)) topic.value = selected;
+  showScan(true);
 }
+
+async function searchPage(state) {
+  if (state.pending) return;
+  state.pending = true;
+  more.hidden = true;
+  searchStatus.textContent = "Searching GitHub…";
+  try {
+    const result = await request("repositories", {q: state.q, signal: state.signal, page: state.page});
+    if (search !== state) return;
+    for (const item of result.projects) {
+      if (state.seen.has(item.repo)) continue;
+      state.seen.add(item.repo);
+      feed.append(opportunity(item));
+    }
+    state.page++;
+    more.hidden = !result.more;
+    searchStatus.textContent = (result.partial ? "Partial results · " : "") +
+      state.seen.size + " shown · " + result.total.toLocaleString() + " GitHub matches" +
+      (result.total > 1000 ? " · Narrow your search to reach beyond the first 1,000." : "");
+  } catch (error) {
+    if (search !== state) return;
+    searchStatus.textContent = error.message;
+    more.hidden = state.page === 1;
+  } finally {
+    state.pending = false;
+  }
+}
+
+byId("repoSearch").onsubmit = event => {
+  event.preventDefault();
+  search = {q: byId("repoTerm").value.trim(), signal: byId("signal").value, page: 1, seen: new Set()};
+  topic.hidden = true;
+  feed.replaceChildren();
+  searchPage(search);
+};
+byId("resetFeed").onclick = () => {
+  search = null;
+  byId("repoSearch").reset();
+  topic.hidden = false;
+  searchStatus.textContent = "";
+  more.hidden = true;
+  feed.replaceChildren();
+  if (batch) showScan(true);
+  else loadDiscoveries();
+};
+topic.onchange = () => showScan(true);
+more.onclick = () => search ? searchPage(search) : showScan(false);
 
 const programs = {
   gsoc: ["GSoC 2024", "https://summerofcode.withgoogle.com/archive/2024/organizations/"],
@@ -361,6 +436,7 @@ const programs = {
 };
 
 const directory = [
+  {repo: "gnosis/gnosis_vpn", domains: ["Web3", "Networking"], description: "Explore Gnosis VPN, a decentralized virtual private network."},
   {repo: "opencv/opencv", domains: ["AI"], description: "Build computer vision tools for images and video.", gsoc: "opencv"},
   {repo: "jaegertracing/jaeger", domains: ["DevOps", "Data"], description: "Trace requests across services to find performance bottlenecks.", lfx: "jaeger"},
   {repo: "CircuitVerse/CircuitVerse", domains: ["Web", "Education"], description: "Help students build and simulate digital circuits in the browser.", gsoc: "circuitverseorg", gci: "5731512593416192/"},
@@ -437,4 +513,7 @@ function selectFeed(feed) {
 }
 for (const tab of Object.keys(feeds)) byId(tab).onclick = () => selectFeed(tab);
 byId("explore").onclick = () => selectFeed("directory");
-if (location.hash === "#catalog") selectFeed("directory");
+selectFeed(location.hash === "#catalog" ? "directory" : "recent");
+setInterval(() => {
+  if (!document.hidden && activeTab === "activity" && !search) loadDiscoveries();
+}, 900000);

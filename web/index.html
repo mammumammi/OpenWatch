@@ -44,8 +44,8 @@
   </section>
   <section id="overview">
     <div class="feedTabs">
-      <button id="weekly" aria-pressed="true">Most active</button>
-      <button id="recent" aria-pressed="false">New discoveries</button>
+      <button id="recent" aria-pressed="true">Seeking contributors</button>
+      <button id="weekly" aria-pressed="false">Most active</button>
       <button id="directory" aria-pressed="false">Domains &amp; programs</button>
     </div>
     <div id="catalog" hidden>
@@ -62,15 +62,28 @@
       <small id="results" role="status"></small>
       <div id="collection"></div>
     </div>
-    <div id="newFeed" hidden>
+    <div id="newFeed">
       <div class="toolbar">
-        <div><h2>New discoveries</h2><p id="lastRun" role="status">Loading daily scan…</p></div>
-        <select id="topic" aria-label="Filter by AI topic"><option>All topics</option></select>
+        <div><h2>Projects seeking contributors</h2><p id="lastRun" role="status">Checking GitHub…</p></div>
+        <select id="topic" aria-label="Filter scan by AI topic"><option>All topics</option></select>
       </div>
-      <p>Created in the last 90 days, recently updated, with 25+ stars and beginner issues. Topics suggested by Potion AI.</p>
+      <p>OpenWatch checks for help wanted and good first issue labels across GitHub. Search beyond the scan to include projects without those labels.</p>
+      <form id="repoSearch">
+        <input type="search" id="repoTerm" aria-label="Repository name or keywords" maxlength="100" placeholder="Search GitHub, e.g. Gnosis VPN">
+        <select id="signal" aria-label="Contribution signal">
+          <option value="all">All public projects</option>
+          <option value="help">Help wanted</option>
+          <option value="first">Good first issue</option>
+          <option value="new">New beginner projects · 90 days</option>
+        </select>
+        <button class="primary">Search GitHub</button>
+        <button id="resetFeed" type="button">Show latest scan</button>
+      </form>
+      <p id="searchStatus" role="status"></p>
       <div id="discovered"></div>
+      <button id="more" hidden>Show more</button>
     </div>
-    <div id="ranking">
+    <div id="ranking" hidden>
     <div class="toolbar">
       <div><h2>Most active repositories</h2><p id="window" role="status">Checking merged pull requests…</p></div>
       <label class="search"><span>Search repositories</span><input id="search" type="search" placeholder="Search repositories…"></label>

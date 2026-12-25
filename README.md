@@ -28,7 +28,9 @@ Run `python3 -m unittest`. For a live check, choose Python and Testing, select F
 
 ## Background discovery
 
-Vercel calls /api/scout daily at 01:15 UTC. Configure CRON_SECRET in production. A cold cache also triggers discovery. The job searches GitHub for recently pushed projects created within 90 days, with 25+ stars and good first issues. It filters out unrecognized licenses and uses [Potion Base 2M](https://huggingface.co/minishlab/potion-base-2M) embeddings to classify projects by topic on the function CPU. A successful batch stays in Vercel Runtime Cache for up to seven days. No hosted AI key is needed.
+Vercel calls /api/scout daily at 01:15 UTC. Configure CRON_SECRET in production. The visible overview also checks every 15 minutes outside manual searches. Cached scans younger than 15 minutes are reused. Each scan checks the latest 100 updated public repositories for each of GitHub's help-wanted and good-first-issue signals, plus 50 per signal for a rotating daily keyword and up to 50 recently created beginner projects. The job deduplicates results and marks partial responses. It filters out unrecognized licenses and uses [Potion Base 2M](https://huggingface.co/minishlab/potion-base-2M) embeddings to classify projects by topic on the function CPU. A successful batch stays in Vercel Runtime Cache for up to seven days. No hosted AI key is needed.
+
+Search GitHub directly by name or keyword to find projects outside the scan, including public projects with unknown licenses. Check their license and contribution policy. GitHub returns up to 1,000 results per query in pages of 50. Search labels are indexed signals and may include issues already assigned.
 
 The Python server covers issue search and activity. Use Vercel for the scheduled function and runtime cache. To exercise discovery locally run:
 
