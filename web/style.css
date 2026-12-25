@@ -172,12 +172,31 @@ h1 { font-size:clamp(64px,6vw,91px); line-height:1.03; letter-spacing:-.074em; m
 select option { background:#16161a }
 .project-name:hover,.hero p a:hover { color:var(--accent) }
 .guide a { color:#c6b8ff }
-.feedTabs { display:flex; gap:26px; margin-top:22px }
+.intro { display:grid; grid-template-columns:1fr 1.55fr auto; gap:4%; align-items:center; padding:28px 0; border-bottom:1px solid var(--line) }
+.compact .intro { display:none }
+.intro em { display:block; color:var(--accent) }
+.intro a { font-size:14px; font-weight:600; color:var(--accent) }
+.intro a:hover,.history a:hover { color:var(--ink) }
+.feedTabs { display:flex; flex-wrap:wrap; gap:12px 26px; margin-top:22px }
+#program { max-width:285px }
+#catalog { scroll-margin-top:90px }
+#domains,.history { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 }
+#domains button { border:1px solid var(--line); border-radius:32px; padding:8px 16px }
+#domains button[aria-pressed=true] { background:var(--accent); color:var(--paper) }
+.history { color:var(--accent); font-size:13px; gap:12px }
+#collection details { padding:16px 0 0 }
+#collection .actions { margin-top:auto }
+@media(max-width:960px) {
+  .intro { grid-template-columns:1fr; gap:12px; padding:20px 0 }
+  .intro em { display:inline }
+  .feedTabs { column-gap:14px }
+  .feedTabs button { font-size:13px }
+}
 .feedTabs button { color:var(--muted); padding-bottom:8px }
 .feedTabs button[aria-pressed=true] { color:var(--accent); border-bottom:2px solid }
 #topic { max-width:230px }
-#discovered { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)); gap:15px; margin-top:20px }
-#discovered article { display:flex; flex-direction:column; margin:0 }
+#discovered,#collection { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(315px,100%),1fr)); gap:15px; margin-top:20px }
+#discovered article,#collection article { display:flex; flex-direction:column; margin:0 }
 #discovered article > a { color:var(--accent); padding-top:18px; margin-top:auto }
 .orbit img,.orbit canvas { width:100%; height:100%; object-fit:contain }
 .orbit img { animation:drift 7s ease-in-out infinite alternate }

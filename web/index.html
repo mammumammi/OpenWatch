@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenWatch · Open source activity</title>
+<title>OpenWatch · Find open source projects to contribute to</title>
+<meta name="description" content="Track active open source projects, explore past GSoC organizations and find issues that fit your skills, experience and available time.">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 <script src="/resume.js" type="module"></script>
@@ -16,6 +17,11 @@
   <a class="source" href="https://github.com/mammumammi/OpenWatch" target="_blank" rel="noopener">GitHub ↗</a>
 </div></header>
 <main class="wrap">
+  <section class="intro">
+    <h2>Find your place in <em>open source.</em></h2>
+    <p>Spend less time searching GitHub and more time contributing. OpenWatch tracks active projects, matches issues to your skills and available time, and shows you how to submit your first pull request or tackle an advanced issue.</p>
+    <a href="#catalog" id="explore">Explore domains ↓</a>
+  </section>
   <section class="hero">
     <div>
       <div class="eyebrow">Featured repository</div>
@@ -40,6 +46,21 @@
     <div class="feedTabs">
       <button id="weekly" aria-pressed="true">Most active</button>
       <button id="recent" aria-pressed="false">New discoveries</button>
+      <button id="directory" aria-pressed="false">Domains &amp; programs</button>
+    </div>
+    <div id="catalog" hidden>
+      <div class="toolbar">
+        <div><h2>Explore by domain</h2><p>Curated repositories. Program links show past participation by the project or its organization.</p></div>
+        <select id="program" aria-label="Filter by past program">
+          <option value="">All programs &amp; projects</option>
+          <option value="gsoc">Google Summer of Code (GSoC)</option>
+          <option value="gci">Google Code-in</option>
+          <option value="lfx">LFX Mentorship</option>
+        </select>
+      </div>
+      <div id="domains" role="group" aria-label="Tech domain"></div>
+      <small id="results" role="status"></small>
+      <div id="collection"></div>
     </div>
     <div id="newFeed" hidden>
       <div class="toolbar">

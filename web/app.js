@@ -354,12 +354,83 @@ async function loadDiscoveries() {
   renderFeed();
 }
 
-function selectFeed(recent) {
-  byId("ranking").hidden = recent;
-  byId("newFeed").hidden = !recent;
-  byId("weekly").setAttribute("aria-pressed", String(!recent));
-  byId("recent").setAttribute("aria-pressed", String(recent));
-  if (recent && !byId("discovered").childElementCount) loadDiscoveries();
+const programs = {
+  gsoc: ["GSoC 2024", "https://summerofcode.withgoogle.com/programs/2024/organizations/"],
+  gci: ["Google Code-in 2019", "https://codein.withgoogle.com/archive/2019/organization/"],
+  lfx: ["LFX Mentorship 2024", "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2024/01-Mar-May/README.md#"]
+};
+
+const directory = [
+  {repo: "opencv/opencv", domains: ["AI"], description: "Build computer vision tools for images and video.", gsoc: "opencv"},
+  {repo: "jaegertracing/jaeger", domains: ["DevOps", "Data"], description: "Trace requests across services to find performance bottlenecks.", lfx: "jaeger"},
+  {repo: "CircuitVerse/CircuitVerse", domains: ["Web", "Education"], description: "Help students build and simulate digital circuits in the browser.", gsoc: "circuitverseorg", gci: "5731512593416192/"},
+  {repo: "wevm/viem", domains: ["Web3", "Web"], description: "Build TypeScript tools for apps that interact with Ethereum."},
+  {repo: "bitcoin/bitcoin", domains: ["Crypto"], description: "Work on Bitcoin Core’s node software, wallet and testing tools."},
+  {repo: "ethereum/go-ethereum", domains: ["Web3", "Crypto"], description: "Develop the Go client that runs Ethereum nodes."},
+  {repo: "mlpack/mlpack", domains: ["AI", "Data"], description: "Implement and document machine learning algorithms in C++.", gsoc: "mlpack"},
+  {repo: "django/django", domains: ["Web"], description: "Improve a Python web framework, from database queries to admin forms.", gsoc: "django-software-foundation-8o"},
+  {repo: "istio/ztunnel", domains: ["DevOps"], description: "Develop a Rust proxy for networking between Kubernetes workloads.", lfx: "istio"},
+  {repo: "haiku/haiku", domains: ["Systems"], description: "Build a desktop operating system and its native applications.", gsoc: "haiku", gci: "5139189151039488/"}
+];
+
+function directoryCard(project) {
+  const article = element("article", "");
+  const url = "https://github.com/" + project.repo;
+  const title = element("h3", "");
+  title.append(link(project.repo + " ↗", url));
+  article.append(element("small", project.domains.join(" · ")), title, element("p", project.description));
+  const history = element("div", "", "history");
+  for (const [key, [label, base]] of Object.entries(programs)) {
+    if (project[key]) history.append(link(label + " ↗", base + project[key]));
+  }
+  const actions = element("div", "", "actions");
+  actions.append(link("Open issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen"),
+    link("Good first issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"));
+  const details = element("details", "");
+  const panel = element("div", "", "guide");
+  details.append(element("summary", "Guidelines & requirements"), panel);
+  details.ontoggle = () => {
+    if (details.open && !panel.childNodes.length) guide(project, panel);
+  };
+  article.append(history, actions, details);
+  return article;
 }
-byId("weekly").onclick = () => selectFeed(false);
-byId("recent").onclick = () => selectFeed(true);
+
+const program = byId("program");
+const domains = byId("domains");
+let selectedDomain = "";
+function renderDirectory() {
+  for (const button of domains.children) {
+    button.setAttribute("aria-pressed", String(button.value === selectedDomain));
+  }
+  const projects = directory.filter(project =>
+    (!selectedDomain || project.domains.includes(selectedDomain)) &&
+    (!program.value || project[program.value]));
+  byId("results").textContent = projects.length
+    ? projects.length + (projects.length === 1 ? " repository" : " repositories")
+    : "No curated matches. Choose All domains or clear the program filter.";
+  byId("collection").replaceChildren(...projects.map(directoryCard));
+}
+for (const domain of ["", ...new Set(directory.flatMap(project => project.domains))]) {
+  const button = element("button", domain || "All domains");
+  button.value = domain;
+  button.onclick = () => {
+    selectedDomain = domain;
+    renderDirectory();
+  };
+  domains.append(button);
+}
+program.onchange = renderDirectory;
+
+const feeds = {weekly: "ranking", recent: "newFeed", directory: "catalog"};
+function selectFeed(feed) {
+  for (const [tab, panel] of Object.entries(feeds)) {
+    byId(panel).hidden = tab !== feed;
+    byId(tab).setAttribute("aria-pressed", String(tab === feed));
+  }
+  if (feed === "recent" && !byId("discovered").childElementCount) loadDiscoveries();
+  if (feed === "directory") renderDirectory();
+}
+for (const tab of Object.keys(feeds)) byId(tab).onclick = () => selectFeed(tab);
+byId("explore").onclick = () => selectFeed("directory");
+if (location.hash === "#catalog") selectFeed("directory");
