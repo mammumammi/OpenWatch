@@ -355,7 +355,7 @@ async function loadDiscoveries() {
 }
 
 const programs = {
-  gsoc: ["GSoC 2024", "https://summerofcode.withgoogle.com/programs/2024/organizations/"],
+  gsoc: ["GSoC 2024", "https://summerofcode.withgoogle.com/archive/2024/organizations/"],
   gci: ["Google Code-in 2019", "https://codein.withgoogle.com/archive/2019/organization/"],
   lfx: ["LFX Mentorship 2024", "https://github.com/cncf/mentoring/blob/main/programs/lfx-mentorship/2024/01-Mar-May/README.md#"]
 };
