@@ -3,30 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenWatch · Discover issues</title>
+<title>OpenWatch · Open source activity</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<script src="/resume.js" type="module"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-  <strong class="brand"><span class="logo">◉</span>OpenWatch</strong>
-  <nav><button id="discover" class="active">Discover</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
-  <span class="source">GitHub / Public issues</span>
+  <strong class="brand"><span class="logo"></span>OpenWatch</strong>
+  <nav><button id="activity" class="active">Overview</button><button id="discover">Find issues</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
+  <a class="source" href="https://github.com/mammumammi/OpenWatch" target="_blank" rel="noopener">GitHub ↗</a>
 </div></header>
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow">CONTRIBUTION RADAR</div>
-    <h1 id="heading">Find your next issue</h1>
-    <p id="summary">Fresh, unassigned GitHub issues matched to your skills and goals.</p>
-    <div class="radar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div>
+      <div class="eyebrow">Featured repository</div>
+      <h1 id="heading">Loading…</h1>
+      <p id="summary"></p>
+      <div id="commitStats">
+        <div class="metric"><strong id="commits"></strong><span id="previous"></span></div>
+        <div class="track" id="bars" role="img"></div>
+        <small id="period"></small>
+      </div>
+      <div class="resume">
+        <a id="viewRepo" target="_blank" rel="noopener">View repository ↗</a>
+        <input type="file" id="resume" accept=".pdf,.docx,.txt" hidden>
+        <button id="upload">Upload résumé <span>↗</span></button>
+      </div>
+      <small id="scan" role="status">PDF, DOCX or TXT · Scanned in your browser</small>
+    </div>
+    <img src="/orbit.webp" alt="" class="orbit">
   </section>
-  <div class="layout">
+  <section id="overview">
+    <div class="feedTabs">
+      <button id="weekly" aria-pressed="true">Most active</button>
+      <button id="recent" aria-pressed="false">New discoveries</button>
+    </div>
+    <div id="newFeed" hidden>
+      <div class="toolbar">
+        <div><h2>New discoveries</h2><p id="lastRun" role="status">Loading daily scan…</p></div>
+        <select id="topic" aria-label="Filter by AI topic"><option>All topics</option></select>
+      </div>
+      <p>Created in the last 90 days, recently updated, with 25+ stars and beginner issues. Topics suggested by Potion AI.</p>
+      <div id="discovered"></div>
+    </div>
+    <div id="ranking">
+    <div class="toolbar">
+      <div><h2>Most active repositories</h2><p id="window" role="status">Checking merged pull requests…</p></div>
+      <label class="search"><span>Search repositories</span><input id="search" type="search" placeholder="Search repositories…"></label>
+    </div>
+    <div class="columns"><span>Rank</span><span>Repository</span><span>Language</span><span>Merged PRs ↓</span><span></span></div>
+    <div id="repos"></div>
+    </div>
+  </section>
+  <div class="layout" id="issues" hidden>
     <form id="filters">
       <h2>Your preferences</h2>
       <label for="user">GitHub profile</label>
       <div class="row"><input id="user" placeholder="Username" maxlength="39"><button type="button" id="import">Import</button></div>
       <small id="feedback" role="status">Suggest a language from public repos.</small>
       <label for="language">Language</label><select id="language" name="language"></select>
+      <label for="level">Contribution level</label>
+      <select name="level" id="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+      <small>Based on issue labels assigned by the project.</small>
       <label for="goal">Learning goal</label><select id="goal" name="goal"></select>
       <label for="skills">Skills and interests</label><input id="skills" name="skills" placeholder="React, APIs, charts…" maxlength="500">
       <label for="minutes">Time available</label>

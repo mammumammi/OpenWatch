@@ -1,0 +1,81 @@
+{
+    "projects": [
+        {
+            "repo": "microsoft/vscode",
+            "owner": "Microsoft",
+            "website": "https://www.microsoft.com",
+            "language": "TypeScript",
+            "description": "A full-featured code editor with built-in debugging, Git and extensions.",
+            "merges": 200,
+            "query": "repo:microsoft/vscode is:pr is:merged merged:2026-12-18..2026-12-24",
+            "commits": 198,
+            "previous": 439
+        },
+        {
+            "repo": "rust-lang/rust",
+            "owner": "Rust Project",
+            "website": "https://www.rust-lang.org",
+            "language": "Rust",
+            "description": "Compiler, standard library and tooling for the Rust programming language.",
+            "merges": 198,
+            "query": "repo:rust-lang/rust is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "grafana/grafana",
+            "owner": "Grafana Labs",
+            "website": "https://grafana.com",
+            "language": "TypeScript",
+            "description": "Monitor metrics, logs and traces through interactive dashboards and alerts.",
+            "merges": 135,
+            "query": "repo:grafana/grafana is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "vercel/next.js",
+            "owner": "Vercel",
+            "website": "https://vercel.com",
+            "language": "JavaScript",
+            "description": "React framework for server rendering, routing and full-stack web applications.",
+            "merges": 130,
+            "query": "repo:vercel/next.js is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "huggingface/transformers",
+            "owner": "Hugging Face",
+            "website": "https://huggingface.co",
+            "language": "Python",
+            "description": "Tools for training and running pretrained text, vision and audio models.",
+            "merges": 67,
+            "query": "repo:huggingface/transformers is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "kubernetes/kubernetes",
+            "owner": "Kubernetes",
+            "website": "https://kubernetes.io",
+            "language": "Go",
+            "description": "Automated deployment, scaling and management of containerized applications.",
+            "merges": 38,
+            "query": "repo:kubernetes/kubernetes is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "pytorch/pytorch",
+            "owner": "PyTorch Foundation",
+            "website": "https://pytorch.org",
+            "language": "Python",
+            "description": "Deep learning framework for research and production machine learning.",
+            "merges": 1,
+            "query": "repo:pytorch/pytorch is:pr is:merged merged:2026-12-18..2026-12-24"
+        },
+        {
+            "repo": "apache/spark",
+            "owner": "Apache Software Foundation",
+            "website": "https://www.apache.org",
+            "language": "Scala",
+            "description": "Distributed processing engine for large-scale analytics and data engineering.",
+            "merges": 0,
+            "query": "repo:apache/spark is:pr is:merged merged:2026-12-18..2026-12-24"
+        }
+    ],
+    "total": 8,
+    "start": "2026-12-18",
+    "end": "2026-12-24"
+}

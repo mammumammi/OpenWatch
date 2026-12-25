@@ -1,5 +1,7 @@
 """OpenWatch single-user preview. Only public GitHub data is requested."""
 import json
+from functools import lru_cache
+from time import time
 import math
 import os
 import re
@@ -12,6 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from rankings import activity
+
 WEB = Path(__file__).parent / "web"
 LANGUAGES = ("TypeScript", "Python", "JavaScript", "Rust", "Go", "Java", "Ruby")
 GOALS = {
@@ -21,16 +25,37 @@ GOALS = {
     "Bug fixes": "fix bug error fails broken crash",
     "UI development": "css component layout ui styling accessibility",
 }
+LEVELS = {
+    "Beginner": '"good first issue",beginner,"difficulty: easy"',
+    "Intermediate": 'intermediate,"difficulty: medium","level: intermediate",medium',
+    "Advanced": 'advanced,"difficulty: hard","level: advanced",hard',
+}
 REPO = r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+"
 
 
-def github(path, **params):
+def github(path, *, count_pages=False, **params):
     url = "https://api.github.com/" + path + "?" + urlencode(params)
     headers = {"User-Agent": "OpenWatch", "Accept": "application/vnd.github+json"}
     if os.getenv("GITHUB_TOKEN"):
         headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
     with urlopen(Request(url, headers=headers), timeout=10) as response:
-        return json.load(response)
+        data = json.load(response)
+        if count_pages:
+            last = re.search(r'[?&]page=(\d+)[^>]*>; rel="last"', response.headers.get("Link", ""))
+            if last:
+                return int(last.group(1))
+            if 'rel="next"' in response.headers.get("Link", ""):
+                raise URLError("Missing last page")
+            return len(data)
+        return data
+
+
+@lru_cache(maxsize=1)
+def hourly_activity(hour):
+    data = activity(github)
+    if len(data["projects"]) < data["total"]:
+        raise URLError("Incomplete activity window")
+    return data
 
 
 def tokens(value):
@@ -82,7 +107,10 @@ def discover(params):
     minutes = int(params.get("minutes", "90"))
     if language not in LANGUAGES or goal not in GOALS or minutes not in (45, 90, 240):
         raise ValueError
-    query = (f'is:issue is:open label:"good first issue" language:{language} '
+    level = params.get("level", "Beginner")
+    if level not in LEVELS:
+        raise ValueError
+    query = (f"is:issue is:open label:{LEVELS[level]} language:{language} "
              'no:assignee -linked:pr comments:0 archived:false is:public')
     data = github("search/issues", q=query, sort="created", per_page=50)
     if data["incomplete_results"]:
@@ -123,7 +151,7 @@ def read_doc(repo, name):
             return None
         raise
     lines = content.splitlines()
-    relevant = re.compile(r"pull request|before submitting|run (the )?tests|npm test|pnpm test|pytest|getting started|contribut|installation", re.I)
+    relevant = re.compile(r"prerequisite|required|must |you need|dependencies|install |before submitting|run (the )?tests|npm test|pnpm test|pytest|getting started|contribution guide|installation|sign a|CLA\b", re.I)
     snippets = [dict(line=i + 1, text=line.strip()[:250]) for i, line in enumerate(lines)
                 if relevant.search(line) and not line.startswith(("![", "[!"))]
     return dict(name=name, snippets=snippets[:5])
@@ -132,7 +160,7 @@ def read_doc(repo, name):
 def guide(repo):
     if not re.fullmatch(REPO, repo) or repo.split("/")[1] in (".", ".."):
         raise ValueError
-    names = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "README.md"]
+    names = ["CONTRIBUTING.md", ".github/CONTRIBUTING.md", "docs/CONTRIBUTING.md", "README.md"]
     with ThreadPoolExecutor(max_workers=3) as pool:
         return {"docs": [doc for doc in pool.map(lambda name: read_doc(repo, name), names) if doc]}
 
@@ -145,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
         body = data if isinstance(data, bytes) else json.dumps(data).encode()
         self.send_response(status)
         self.send_header("Content-Type", mime + "; charset=utf-8")
+        if self.path == "/api/activity" and status == 200:
+            self.send_header("Vercel-CDN-Cache-Control", "max-age=3600, stale-while-revalidate=600")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -154,7 +184,9 @@ class Handler(BaseHTTPRequestHandler):
         request = urlsplit(self.path)
         params = {k: v[0] for k, v in parse_qs(request.query).items()}
         try:
-            if request.path == "/api/issues":
+            if request.path == "/api/activity":
+                self.send_data(200, hourly_activity(int(time() // 3600)))
+            elif request.path == "/api/issues":
                 self.send_data(200, discover(params))
             elif request.path == "/api/profile":
                 self.send_data(200, profile(params.get("user", "")))
@@ -164,9 +196,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_data(200, guide(params.get("repo", "")))
             elif request.path == "/api/options":
                 self.send_data(200, dict(languages=LANGUAGES, goals=list(GOALS)))
-            elif request.path in ("/", "/app.js", "/style.css"):
+            elif request.path in ("/", "/app.js", "/style.css", "/orbit.webp", "/snapshot.json", "/resume.js", "/vendor/pdf.min.mjs",
+                                  "/vendor/pdf.worker.min.mjs", "/vendor/browser.js"):
                 filename = request.path[1:] or "index.html"
-                mime = {"html": "text/html", "js": "text/javascript", "css": "text/css"}
+                mime = {"mjs": "text/javascript", "webp": "image/webp", "json": "application/json", "html": "text/html", "js": "text/javascript", "css": "text/css"}
+                if not (WEB / filename).is_file():
+                    self.send_data(404, {"error": "Run npm run build to prepare résumé scanning"})
+                    return
                 self.send_data(200, (WEB / filename).read_bytes(), mime[filename.split(".")[-1]])
             else:
                 self.send_data(404, {"error": "Page not found"})

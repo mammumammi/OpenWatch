@@ -1,0 +1,13 @@
+{
+  "name": "openwatch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "mkdir -p web/vendor && cp node_modules/pdfjs-dist/build/pdf.min.mjs node_modules/pdfjs-dist/build/pdf.worker.min.mjs node_modules/fflate/esm/browser.js web/vendor/"
+  },
+  "dependencies": {
+    "@vercel/functions": "3.13.0",
+    "fflate": "0.8.4",
+    "pdfjs-dist": "5.4.624"
+  }
+}

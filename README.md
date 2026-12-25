@@ -4,9 +4,11 @@ Find recent open-source issues based on language, learning goals, and interests.
 
 ## Run
 
-Use Python 3.10+ with no external dependencies.
+Use Python 3.10+ and Node.js 22.13+ with npm.
 
 ```sh
+npm ci
+npm run build
 python3 server.py
 ```
 
@@ -15,7 +17,7 @@ Open http://localhost:8080. Set PORT to change the port. The server listens on a
 ## How it works
 
 - Python serves a browser client and calls the GitHub REST API. Profile import suggests a language using up to 30 recently pushed public repositories. Manual preferences work independently.
-- Each scan requests the latest 50 open, unassigned public good first issues with zero comments, excluding archived repositories and linked pull requests through GitHub search filters. Search indexing can lag. Confirm availability before starting.
+- Each scan requests the latest 50 open, unassigned public issues matching the selected level labels with zero comments, excluding archived repositories and linked pull requests through GitHub search filters. Search indexing can lag. Confirm availability before starting.
 - TF-IDF cosine similarity compares skills and goal terms with issue content. Sessions up to 90 minutes favor small-task labels. One issue per repo appears in the top six. These are heuristics, not duration estimates.
 - Preferences and watched issues persist in browser local storage. While the page runs, the client refreshes every 15 minutes and checks saved issues outside the results individually. A failed search keeps previous matches. A failed issue check leaves availability unverified.
 - The guide combines a general PR checklist with matching excerpts from standard Markdown files on the default branch. Missing documents or API limits may require following the repo link.
@@ -24,4 +26,17 @@ Open http://localhost:8080. Set PORT to change the port. The server listens on a
 
 Run `python3 -m unittest`. For a live check, choose Python and Testing, select Find matches, watch an issue, open its guide, and recheck the watchlist.
 
-This early prototype uses local text ranking. It does not yet include an LLM, background jobs after the tab closes, or private résumé processing.
+## Background discovery
+
+Vercel calls /api/scout daily at 01:15 UTC. Configure CRON_SECRET in production. A cold cache also triggers discovery. The job searches GitHub for recently pushed projects created within 90 days, with 25+ stars and good first issues. It filters out unrecognized licenses and uses [Potion Base 2M](https://huggingface.co/minishlab/potion-base-2M) embeddings to classify projects by topic on the function CPU. A successful batch stays in Vercel Runtime Cache for up to seven days. No hosted AI key is needed.
+
+The Python server covers issue search and activity. Use Vercel for the scheduled function and runtime cache. To exercise discovery locally run:
+
+```sh
+node --input-type=module -e 'import {scan} from "./scout.mjs"; console.log(await scan())'
+```
+
+## Data
+
+- The homepage ranks eight featured projects by merged PRs over seven complete UTC days. The leading project shows default-branch commit counts compared to the prior week. A dated snapshot covers GitHub API outages.
+- The browser extracts skills from text PDFs (first ten pages), DOCX or TXT up to 5 MB. The file stays on the device. Applying preferences sends the editable skills and filters to the issue search API. Image-only PDFs require manual skill entry.

@@ -3,8 +3,10 @@ const form = byId("filters");
 const watchlist = JSON.parse(localStorage.getItem("watchlist") || "[]");
 let matches = [];
 let viewingSaved = false;
+let activeTab = "activity";
 let filters;
 let loading = false;
+let featuredData;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -39,7 +41,7 @@ async function guide(item, panel) {
   for (const text of [
     "Check the issue for new comments and linked work. Follow the project's assignment policy.",
     "Read the project setup instructions below. Fork, create a branch and reproduce the issue.",
-    "Make a focused change, run the documented checks and open a pull request referencing #" + item.number + "."
+    "Run the documented checks and open a focused pull request" + (item.number ? " referencing #" + item.number : "") + "."
   ]) steps.append(element("li", text));
   panel.replaceChildren(steps, link("Browse repository ↗", base));
   const docs = element("p", "Checking repository documents…");
@@ -51,7 +53,7 @@ async function guide(item, panel) {
       const url = base + "/blob/HEAD/" + doc.name;
       panel.append(link(doc.name + " ↗", url));
       for (const snippet of doc.snippets) {
-        panel.append(element("p", snippet.text), link("Line " + snippet.line, url + "#L" + snippet.line));
+        panel.append(link(snippet.text + " ↗", url + "#L" + snippet.line));
       }
     }
   } catch (error) {
@@ -76,7 +78,7 @@ function card(item) {
   const url = "https://github.com/" + item.repo + "/issues/" + item.number;
   heading.append(link(item.title, url));
   article.append(meta, heading);
-  const tags = [item.language, ...item.labels];
+  const tags = [item.language, item.level, ...item.labels].filter(Boolean);
   for (const tag of tags) article.append(element("span", tag, "tag"));
   const reasons = [];
   if (item.terms.length) reasons.push("Matched " + item.terms.join(", "));
@@ -98,9 +100,10 @@ function card(item) {
 
 function render() {
   byId("count").textContent = watchlist.length;
+  if (activeTab === "activity") return;
   byId("discover").classList.toggle("active", !viewingSaved);
   byId("saved").classList.toggle("active", viewingSaved);
-  byId("heading").textContent = viewingSaved ? "Your watchlist" : "Find your next issue";
+  byId("heading").innerHTML = viewingSaved ? "Your <em>watchlist.</em>" : "Find your next <em>issue.</em>";
   byId("summary").textContent = viewingSaved
     ? "Saved in this browser. Rechecks run every 15 minutes while this page is active."
     : "Fresh, unassigned GitHub issues matched to your skills and goals.";
@@ -124,7 +127,7 @@ async function refresh() {
   try {
     const data = await request("issues", filters);
     const previous = matches;
-    matches = data.items.map(item => ({...item, language: filters.get("language")}));
+    matches = data.items.map(item => ({...item, language: filters.get("language"), level: filters.get("level")}));
     const current = new Set(matches.map(key));
     const replaced = previous.filter(item => !current.has(key(item)));
     await Promise.all(watchlist.map(async item => {
@@ -170,15 +173,30 @@ byId("import").onclick = async () => {
     feedback.textContent = error.message;
   }
 };
-byId("discover").onclick = () => { viewingSaved = false; render(); };
-byId("saved").onclick = () => { viewingSaved = true; render(); };
+function switchTab(tab) {
+  activeTab = tab;
+  viewingSaved = tab === "saved";
+  const overview = tab === "activity";
+  byId("overview").hidden = !overview;
+  byId("issues").hidden = overview;
+  document.body.classList.toggle("compact", !overview);
+  for (const button of document.querySelectorAll("nav button")) {
+    button.classList.toggle("active", button.id === tab);
+    button.setAttribute("aria-pressed", String(button.id === tab));
+  }
+  if (overview && featuredData) showFeature(featuredData);
+  render();
+}
+
+for (const button of document.querySelectorAll("nav button")) {
+  button.onclick = () => switchTab(button.id);
+}
 byId("refresh").onclick = refresh;
 form.onsubmit = event => {
   event.preventDefault();
   filters = new URLSearchParams(new FormData(form));
   localStorage.setItem("filters", filters.toString());
-  viewingSaved = false;
-  render();
+  switchTab("discover");
   refresh();
 };
 
@@ -187,7 +205,7 @@ async function start() {
   for (const language of options.languages) byId("language").add(new Option(language, language));
   for (const goal of options.goals) byId("goal").add(new Option(goal, goal));
   const savedFilters = new URLSearchParams(localStorage.getItem("filters") || "");
-  for (const name of ["language", "goal", "skills", "minutes"]) {
+  for (const name of ["language", "goal", "skills", "minutes", "level"]) {
     if (savedFilters.has(name)) byId(name).value = savedFilters.get(name);
   }
   filters = new URLSearchParams(new FormData(form));
@@ -195,3 +213,153 @@ async function start() {
   setInterval(refresh, 900000);
 }
 start().catch(error => { byId("notice").textContent = error.message; });
+
+function repositoryRow(project, index, highest) {
+  const row = element("div", "", "project");
+  const base = "https://github.com/" + project.repo;
+  const details = element("details", "");
+  const title = element("summary", "Guidelines & requirements");
+  const content = element("div", "", "guide");
+  details.append(title, content);
+  details.ontoggle = () => {
+    if (details.open && !content.childNodes.length) guide(project, content);
+  };
+
+  const rank = element("span", String(index + 1).padStart(2, "0"), "rank");
+  const identity = element("div", "", "identity");
+  const logo = element("img", "");
+  logo.src = "https://avatars.githubusercontent.com/" + project.repo.split("/")[0] + "?s=96";
+  logo.alt = "";
+  logo.onerror = () => { logo.hidden = true; };
+  const text = element("div", "");
+  const name = link(project.repo, base);
+  name.className = "project-name";
+  const owner = link(project.owner + " ↗", project.website);
+  owner.className = "owner";
+  text.append(name, owner, element("p", project.description));
+  identity.append(logo, text);
+  const language = element("span", project.language, "language " + project.language);
+  const volume = link(String(project.merges), "https://github.com/pulls?q=" + encodeURIComponent(project.query));
+  volume.className = "volume";
+  volume.title = "View merged pull requests on GitHub";
+  volume.style.setProperty("--share", (100 * project.merges / Math.max(1, highest)) + "%");
+  const expand = element("button", "+", "expand");
+  expand.setAttribute("aria-label", "Guidelines for " + project.repo);
+  expand.setAttribute("aria-expanded", "false");
+  expand.onclick = () => { details.open = !details.open; };
+  details.addEventListener("toggle", () => {
+    expand.textContent = details.open ? "−" : "+";
+    expand.setAttribute("aria-expanded", String(details.open));
+  });
+  row.append(rank, identity, language, volume, expand, details);
+  return row;
+}
+
+const names = {
+  "vscode": "Visual Studio Code", "rust": "Rust", "pytorch": "PyTorch",
+  "grafana": "Grafana", "next.js": "Next.js", "kubernetes": "Kubernetes",
+  "transformers": "Transformers", "spark": "Apache Spark"
+};
+
+function showFeature(data) {
+  const leader = data.projects[0];
+  const slug = leader.repo.split("/")[1];
+  const title = names[slug] || slug;
+  const words = title.split(" ");
+  const last = words.pop();
+  byId("heading").replaceChildren(words.length ? words.join(" ") + " " : "", element("em", last));
+  const company = link(leader.owner + " ↗", leader.website);
+  byId("summary").replaceChildren(company, " · " + leader.description);
+  byId("viewRepo").href = "https://github.com/" + leader.repo;
+  const peak = Math.max(leader.commits, leader.previous, 1);
+  byId("commits").textContent = leader.commits + " commits";
+  byId("previous").textContent = leader.previous + " last week";
+  const bars = byId("bars");
+  bars.style.setProperty("--current", 100 * leader.commits / peak + "%");
+  bars.style.setProperty("--previous", 100 * leader.previous / peak + "%");
+  bars.setAttribute("aria-label", leader.commits + " default-branch commits versus " +
+    leader.previous + " in the previous seven days");
+  byId("period").textContent = "Default branch · " + data.start + " – " + data.end + " UTC";
+}
+
+function showProjects(data, cached) {
+  featuredData = data;
+  if (activeTab === "activity") showFeature(data);
+  const date = value => new Date(value).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", timeZone: "UTC"
+  });
+  byId("window").textContent = (cached ? "Saved snapshot · " : "") +
+    "Ranked by merged PRs across " + data.total + " featured projects · " +
+    date(data.start) + " – " + date(data.end) + ", " + data.end.slice(0, 4) + " UTC";
+  const search = byId("search");
+  function filter() {
+    const term = search.value.trim().toLowerCase();
+    const rows = [];
+    data.projects.forEach((project, index) => {
+      const fields = [project.repo, project.owner, project.language, project.description];
+      if (fields.join(" ").toLowerCase().includes(term)) {
+        rows.push(repositoryRow(project, index, data.projects[0].merges));
+      }
+    });
+    if (!rows.length) rows.push(element("p", "No featured repositories match this search.", "empty"));
+    byId("repos").replaceChildren(...rows);
+  }
+  search.oninput = filter;
+  filter();
+}
+
+async function loadActivity() {
+  const live = fetch("/api/activity").then(response => response.ok ? response.json() : null).catch(() => null);
+  const snapshot = await fetch("/snapshot.json").then(response => response.json()).catch(() => null);
+  if (snapshot) showProjects(snapshot, true);
+  const data = await live;
+  if (data && data.projects.length) {
+    if (snapshot && JSON.stringify(snapshot) === JSON.stringify(data)) {
+      byId("window").textContent = byId("window").textContent.replace("Saved snapshot · ", "");
+    } else showProjects(data, false);
+  }
+  else if (!snapshot) byId("window").textContent = "Activity unavailable. Reload to retry.";
+}
+
+switchTab("activity");
+loadActivity();
+
+async function loadDiscoveries() {
+  const result = await request("scout", {}).catch(() => null);
+  if (!result?.projects) {
+    byId("lastRun").textContent = "Daily scan unavailable. Select New discoveries to retry.";
+    return;
+  }
+  byId("lastRun").textContent = "Last scan · " + new Date(result.checked).toLocaleString();
+  const select = byId("topic");
+  const topics = new Set(result.projects.map(item => item.topic));
+  select.replaceChildren(new Option("All topics", ""));
+  for (const topic of [...topics].sort()) select.add(new Option(topic, topic));
+  function renderFeed() {
+    const rows = [];
+    for (const item of result.projects) {
+      if (select.value && item.topic !== select.value) continue;
+      const article = element("article", "");
+      const title = element("h3", "");
+      const url = "https://github.com/" + item.repo;
+      title.append(link(item.repo + " ↗", url));
+      article.append(element("small", item.topic + " · " + item.stars + " stars · " + item.license),
+        title, element("p", item.description),
+        link("Beginner issues ↗", url + '/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22'));
+      rows.push(article);
+    }
+    byId("discovered").replaceChildren(...rows);
+  }
+  select.onchange = renderFeed;
+  renderFeed();
+}
+
+function selectFeed(recent) {
+  byId("ranking").hidden = recent;
+  byId("newFeed").hidden = !recent;
+  byId("weekly").setAttribute("aria-pressed", String(!recent));
+  byId("recent").setAttribute("aria-pressed", String(recent));
+  if (recent && !byId("discovered").childElementCount) loadDiscoveries();
+}
+byId("weekly").onclick = () => selectFeed(false);
+byId("recent").onclick = () => selectFeed(true);
