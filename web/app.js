@@ -368,9 +368,9 @@ const directory = [
   {repo: "bitcoin/bitcoin", domains: ["Crypto"], description: "Work on Bitcoin Core’s node software, wallet and testing tools."},
   {repo: "ethereum/go-ethereum", domains: ["Web3", "Crypto"], description: "Develop the Go client that runs Ethereum nodes."},
   {repo: "mlpack/mlpack", domains: ["AI", "Data"], description: "Implement and document machine learning algorithms in C++.", gsoc: "mlpack"},
-  {repo: "django/django", domains: ["Web"], description: "Improve a Python web framework, from database queries to admin forms.", gsoc: "django-software-foundation-8o"},
+  {repo: "django/django", tracker: "https://code.djangoproject.com/query?status=!closed", domains: ["Web"], description: "Improve a Python web framework, from database queries to admin forms.", gsoc: "django-software-foundation-8o"},
   {repo: "istio/ztunnel", domains: ["DevOps"], description: "Develop a Rust proxy for networking between Kubernetes workloads.", lfx: "istio"},
-  {repo: "haiku/haiku", domains: ["Systems"], description: "Build a desktop operating system and its native applications.", gsoc: "haiku", gci: "5139189151039488/"}
+  {repo: "haiku/haiku", tracker: "https://dev.haiku-os.org/query?status=!closed", domains: ["Systems"], description: "Build a desktop operating system and its native applications.", gsoc: "haiku", gci: "5139189151039488/"}
 ];
 
 function directoryCard(project) {
@@ -384,8 +384,12 @@ function directoryCard(project) {
     if (project[key]) history.append(link(label + " ↗", base + project[key]));
   }
   const actions = element("div", "", "actions");
-  actions.append(link("Open issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen"),
-    link("Good first issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"));
+  if (project.tracker) {
+    actions.append(link("Open tickets ↗", project.tracker));
+  } else {
+    actions.append(link("Open issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen"),
+      link("Good first issues ↗", url + "/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22"));
+  }
   const details = element("details", "");
   const panel = element("div", "", "guide");
   details.append(element("summary", "Guidelines & requirements"), panel);
