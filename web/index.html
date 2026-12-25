@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenWatch · Discover issues</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <strong class="brand"><span class="logo">◉</span>OpenWatch</strong>
+  <nav><button id="discover" class="active">Discover</button><button id="saved">Watchlist <span id="count">0</span></button></nav>
+  <span class="source">GitHub / Public issues</span>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">CONTRIBUTION RADAR</div>
+    <h1 id="heading">Find your next issue</h1>
+    <p id="summary">Fresh, unassigned GitHub issues matched to your skills and goals.</p>
+    <div class="radar" aria-hidden="true"><i></i><i></i><i></i></div>
+  </section>
+  <div class="layout">
+    <form id="filters">
+      <h2>Your preferences</h2>
+      <label for="user">GitHub profile</label>
+      <div class="row"><input id="user" placeholder="Username" maxlength="39"><button type="button" id="import">Import</button></div>
+      <small id="feedback" role="status">Suggest a language from public repos.</small>
+      <label for="language">Language</label><select id="language" name="language"></select>
+      <label for="goal">Learning goal</label><select id="goal" name="goal"></select>
+      <label for="skills">Skills and interests</label><input id="skills" name="skills" placeholder="React, APIs, charts…" maxlength="500">
+      <label for="minutes">Time available</label>
+      <select id="minutes" name="minutes"><option value="45">45 minutes</option><option value="90" selected>90 minutes</option><option value="240">Half a day</option></select>
+      <small>Short sessions prioritize small-task labels. Check scope before starting.</small>
+      <button class="primary">Find matches <span>→</span></button>
+    </form>
+    <section>
+      <div class="toolbar"><h2 id="title">Latest matches</h2><button id="refresh">↻ &nbsp; Recheck</button></div>
+      <div id="status" role="status"></div>
+      <div id="notice"></div>
+      <div id="list"></div>
+    </section>
+  </div>
+</main>
+</body></html>
