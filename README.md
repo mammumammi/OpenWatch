@@ -32,7 +32,7 @@ Vercel calls /api/scout daily at 01:15 UTC. Configure CRON_SECRET in production.
 
 Search GitHub directly by name or keyword to find projects outside the scan, including public projects with unknown licenses. Check their license and contribution policy. GitHub returns up to 1,000 results per query in pages of 50. Search labels are indexed signals and may include issues already assigned.
 
-The Python server covers issue search and activity. Use Vercel for the scheduled function and runtime cache. To exercise discovery locally run:
+The Python preview invokes Node.js for discovery and repository search on demand. Keep Node.js on PATH when starting the server. Vercel provides the schedule and runtime cache. To exercise discovery locally run:
 
 ```sh
 node --input-type=module -e 'import {scan} from "./scout.mjs"; console.log(await scan())'

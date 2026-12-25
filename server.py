@@ -5,6 +5,7 @@ from time import time
 import math
 import os
 import re
+import subprocess
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -219,5 +220,28 @@ class Handler(BaseHTTPRequestHandler):
             self.send_data(503, {"error": "Could not complete the GitHub check. Please retry."})
 
 
+class PreviewHandler(Handler):
+    """Run the same Node discovery functions during local development."""
+
+    def do_GET(self):
+        request = urlsplit(self.path)
+        if request.path not in ("/api/scout", "/api/repositories"):
+            return super().do_GET()
+        params = {k: v[0] for k, v in parse_qs(request.query).items()}
+        try:
+            result = subprocess.run(
+                ["node", str(WEB.parent / "preview.mjs")],
+                input=json.dumps({"path": request.path, "params": params}).encode(),
+                stdout=subprocess.PIPE, timeout=25, check=True,
+            )
+        except subprocess.CalledProcessError as error:
+            if error.returncode == 2:
+                return self.send_data(400, {"error": "Check your repository search filters."})
+            return self.send_data(503, {"error": "GitHub discovery unavailable. Try again later."})
+        except (OSError, subprocess.TimeoutExpired):
+            return self.send_data(503, {"error": "Check Node.js and network access for discovery."})
+        self.send_data(200, result.stdout)
+
+
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", 8080))), Handler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", 8080))), PreviewHandler).serve_forever()
